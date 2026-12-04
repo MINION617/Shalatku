@@ -23,7 +23,7 @@ import com.example.shalatku.ui.theme.ShalatkuTheme
 
 data class LogCell(val id: Int, val done: Boolean)
 
-// 7 hari x 5 salat = 35 sel, dibaca kiri ke kanan lalu atas ke bawah
+// dibaca dari kiri ke kanan lalu atas ke bawah
 val sampleLog: List<LogCell> = List(35) { index ->
     LogCell(id = index, done = index % 4 != 0)
 }

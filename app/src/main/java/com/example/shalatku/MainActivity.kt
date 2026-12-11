@@ -1,5 +1,4 @@
 package com.example.shalatku
-
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,6 +32,8 @@ import com.example.shalatku.navigation.Tasbih
 import com.example.shalatku.navigation.Tracker
 import com.example.shalatku.ui.screens.PrayerDetailScreen
 import com.example.shalatku.ui.theme.ShalatkuTheme
+
+// Alias yaitu route `Log` bentrok namanya dengan android.util.Log. Make alias karena nama route di Destinations.kt dan perubahan di file ini aja
 import com.example.shalatku.navigation.Log as LogRoute
 
 class MainActivity : ComponentActivity() {
@@ -95,8 +96,12 @@ fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
             composable<Home> {
                 HomeScreen(
                     prayers = uiState.prayers,
-                    prayerTimes = uiState.prayerTimes,
-                    onRefreshPrayerTimes = viewModel::loadPrayerTimes
+                    isLoading = uiState.isLoading,
+                    errorMessage = uiState.errorMessage,
+                    reminder = uiState.reminder,
+                    onLoad = { viewModel.loadPrayers() },
+                    onLoadWithError = { viewModel.loadPrayers(shouldFail = true) },
+                    onCancel = viewModel::cancelLoading
                 )
             }
             composable<Tracker> {

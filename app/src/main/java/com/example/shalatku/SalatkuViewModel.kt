@@ -1,19 +1,25 @@
 package com.example.shalatku
-
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.shalatku.data.PrayerRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 
-class SalatKuViewModel : ViewModel() {
+class SalatKuViewModel(
+    private val repository: PrayerRepository = PrayerRepository()
+) : ViewModel() {
 
-    //State
     private val _uiState = MutableStateFlow(SalatKuUiState())
     val uiState: StateFlow<SalatKuUiState> = _uiState.asStateFlow()
+    private var loadJob: Job? = null
 
     //Tasbih
     val roundOptions: List<Int> = listOf(33, 99, 100)
@@ -56,16 +62,39 @@ class SalatKuViewModel : ViewModel() {
         _uiState.update { it.copy(selectedDay = index) }
     }
 
-    //Prayer times (HW13)
-    //bukan UI state, tidak ada layar yang membacanya
+    fun loadPrayers(shouldFail: Boolean = false) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+                coroutineScope {
+                    val prayersDeferred = async {
+                        if (shouldFail) repository.getPrayersWithFailure() else repository.getPrayers()
+                    }
+                    val reminderDeferred = async { repository.getReminder() }
+                    val prayers = prayersDeferred.await()
+                    val reminder = reminderDeferred.await()
+                    _uiState.update {
+                        it.copy(prayers = prayers, reminder = reminder, isLoading = false)
+                    }
+                }
+            } catch (e: IOException) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun cancelLoading() {
+        loadJob?.cancel()
+        _uiState.update { it.copy(isLoading = false) }
+    }
+
     private var loadCount = 0
 
     fun loadPrayerTimes() {
-        //abaikan jika masih Loading
         if (_uiState.value.prayerTimes is PrayerTimesUiState.Loading) return
 
         loadCount++
-        //panggilan genap gagal: 1 sukses, 2 gagal, 3 sukses, ...
         val shouldFail = loadCount % 2 == 0
 
         _uiState.update { it.copy(prayerTimes = PrayerTimesUiState.Loading) }

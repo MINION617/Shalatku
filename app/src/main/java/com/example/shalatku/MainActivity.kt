@@ -33,6 +33,8 @@ import com.example.shalatku.navigation.Tasbih
 import com.example.shalatku.navigation.Tracker
 import com.example.shalatku.ui.screens.PrayerDetailScreen
 import com.example.shalatku.ui.theme.ShalatkuTheme
+
+// Alias yaitu route `Log` bentrok namanya dengan android.util.Log. Make alias karena nama route di Destinations.kt dan perubahan di file ini aja
 import com.example.shalatku.navigation.Log as LogRoute
 
 class MainActivity : ComponentActivity() {

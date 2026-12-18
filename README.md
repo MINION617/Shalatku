@@ -41,7 +41,7 @@ PAB kelas C
 | --- | --- | --- |
 | 1 | Tap Load dengan internet nyala | Jadwal berganti jadi waktu asli Yogyakarta hari ini |
 | 2 | Ganti method 2 ke 4, Run ulang, tap Load | Subuh 04:35 menjadi 03:59, 36 menit lebih awal. Isya: 19:23 |
-| 3 | Mode pesawat, tap Load | Jatuh ke pesan error, sama seperti Tahap 1 |
+| 3 | Mode pesawat, tap Load | pesan error |
 
 ### Tahap 5 - Arah kiblat
 

@@ -1,4 +1,4 @@
-# SalatKu — Tugas 20 (Retrofit, Room, DataStore, Jadwal Asli, Kiblat)
+# ShalatKu - Tugas 20 (Retrofit, Room, DataStore, Jadwal Asli, Kiblat)
 
 Ahmad Riza Hafiz - 24523045
 PAB kelas C

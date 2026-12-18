@@ -26,4 +26,10 @@ class PrayerRepository {
             delay(1000L)
             "Reminder: jangan lupa membaca Al-Fatihah dengan khusyuk."
         }
+
+    suspend fun getQiblaDirection(): Double =
+        withContext(Dispatchers.IO) {
+            delay(1500L)
+            294.5
+        }
 }

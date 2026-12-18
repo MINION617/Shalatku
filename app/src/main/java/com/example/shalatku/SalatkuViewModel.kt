@@ -71,11 +71,13 @@ class SalatKuViewModel(
                     val prayersDeferred = async {
                         if (shouldFail) repository.getPrayersWithFailure() else repository.getPrayers()
                     }
+                    val qiblaDeferred = async { repository.getQiblaDirection() }
                     val reminderDeferred = async { repository.getReminder() }
                     val prayers = prayersDeferred.await()
                     val reminder = reminderDeferred.await()
+                    val qibla = qiblaDeferred.await()
                     _uiState.update {
-                        it.copy(prayers = prayers, reminder = reminder, isLoading = false)
+                        it.copy(prayers = prayers, reminder = reminder, qibla = qibla, isLoading = false)
                     }
                 }
             } catch (e: IOException) {

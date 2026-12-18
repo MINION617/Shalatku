@@ -1,7 +1,11 @@
 package com.example.shalatku
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.shalatku.data.AppLocation
+import com.example.shalatku.data.PrayerLogDao
+import com.example.shalatku.data.PrayerLogEntry
 import com.example.shalatku.data.PrayerRepository
+import com.example.shalatku.data.SalatKuSettingsRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -12,14 +16,36 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class SalatKuViewModel(
+    private val dao: PrayerLogDao,
+    private val settingsRepository: SalatKuSettingsRepository,
     private val repository: PrayerRepository = PrayerRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SalatKuUiState())
     val uiState: StateFlow<SalatKuUiState> = _uiState.asStateFlow()
     private var loadJob: Job? = null
+
+    private val today: String
+        get() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    init {
+        viewModelScope.launch {
+            dao.observeByDate(today).collect { entries ->
+                val done = entries.filter { it.isDone }.map { it.prayerName }
+                _uiState.update { it.copy(donePrayers = done) }
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.roundSize.collect { size ->
+                _uiState.update { it.copy(roundSize = size) }
+            }
+        }
+    }
 
     //Tasbih
     val roundOptions: List<Int> = listOf(33, 99, 100)
@@ -40,21 +66,18 @@ class SalatKuViewModel(
     fun setRoundSize(size: Int) {
         //hitungan direset, putaran selesai tetap
         _uiState.update { it.copy(roundSize = size, tasbihCount = 0) }
+        viewModelScope.launch { settingsRepository.setRoundSize(size) }
     }
 
     //Tracker
     fun togglePrayer(name: String) {
-        _uiState.update { state ->
-            val done = if (name in state.donePrayers) {
-                state.donePrayers - name
-            } else {
-                state.donePrayers + name
-            }
-            state.copy(donePrayers = done)
+        val isCurrentlyDone = name in _uiState.value.donePrayers
+        viewModelScope.launch {
+            dao.upsert(PrayerLogEntry(prayerName = name, date = today, isDone = !isCurrentlyDone))
         }
     }
     fun clearPrayers() {
-        _uiState.update { it.copy(donePrayers = emptyList()) }
+        viewModelScope.launch { dao.clearDate(today) }
     }
 
     //Home
@@ -69,7 +92,8 @@ class SalatKuViewModel(
             try {
                 coroutineScope {
                     val prayersDeferred = async {
-                        if (shouldFail) repository.getPrayersWithFailure() else repository.getPrayers()
+                        if (shouldFail) repository.getPrayersWithFailure()
+                        else repository.getPrayersFromApi(AppLocation.LATITUDE, AppLocation.LONGITUDE)
                     }
                     val reminderDeferred = async { repository.getReminder() }
                     val prayers = prayersDeferred.await()
@@ -80,6 +104,19 @@ class SalatKuViewModel(
                 }
             } catch (e: IOException) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun loadQibla() {
+        viewModelScope.launch {
+            try {
+                val direction = repository.getQiblaDirection(
+                    AppLocation.LATITUDE, AppLocation.LONGITUDE
+                )
+                _uiState.update { it.copy(qiblaDirection = direction, errorMessage = null) }
+            } catch (e: IOException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
             }
         }
     }

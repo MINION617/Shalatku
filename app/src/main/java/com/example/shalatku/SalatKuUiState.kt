@@ -11,6 +11,7 @@ data class SalatKuUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val reminder: String? = null,
+    val qiblaDirection: Double? = null,
 ) {
     val doneCount: Int
         get() = donePrayers.size

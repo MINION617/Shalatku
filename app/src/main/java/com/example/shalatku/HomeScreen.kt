@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 @Composable
 fun HomeScreen(
@@ -23,9 +24,11 @@ fun HomeScreen(
     isLoading: Boolean,
     errorMessage: String?,
     reminder: String?,
+    qiblaDirection: Double?,
     onLoad: () -> Unit,
     onLoadWithError: () -> Unit,
     onCancel: () -> Unit,
+    onLoadQibla: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -47,6 +50,9 @@ fun HomeScreen(
             reminder?.let { r ->
                 Text(r, style = MaterialTheme.typography.bodySmall)
             }
+            qiblaDirection?.let { degrees ->
+                Text("Arah kiblat: ${degrees.roundToInt()}° dari utara sejati")
+            }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -54,6 +60,9 @@ fun HomeScreen(
                 Button(onClick = onLoadWithError) { Text("Load (fail)") }
                 Button(onClick = onCancel) { Text("Cancel") }
             }
+        }
+        item {
+            Button(onClick = onLoadQibla) { Text("Arah kiblat") }
         }
         items(prayers) { prayer ->
             PrayerCard(prayer)
@@ -83,9 +92,11 @@ fun HomeLoadingPreview() {
         isLoading = true,
         errorMessage = null,
         reminder = null,
+        qiblaDirection = null,
         onLoad = {},
         onLoadWithError = {},
-        onCancel = {}
+        onCancel = {},
+        onLoadQibla = {}
     )
 }
 
@@ -97,8 +108,10 @@ fun HomeErrorPreview() {
         isLoading = false,
         errorMessage = "No connection",
         reminder = null,
+        qiblaDirection = null,
         onLoad = {},
         onLoadWithError = {},
-        onCancel = {}
+        onCancel = {},
+        onLoadQibla = {}
     )
 }

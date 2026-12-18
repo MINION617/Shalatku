@@ -17,8 +17,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
@@ -29,6 +32,8 @@ import androidx.navigation.toRoute
 import com.example.shalatku.navigation.Home
 import com.example.shalatku.navigation.PrayerDetail
 import com.example.shalatku.navigation.Tasbih
+import com.example.shalatku.data.DatabaseProvider
+import com.example.shalatku.data.SalatKuSettingsRepository
 import com.example.shalatku.navigation.Tracker
 import com.example.shalatku.ui.screens.PrayerDetailScreen
 import com.example.shalatku.ui.theme.ShalatkuTheme
@@ -49,7 +54,18 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
+fun ShalatkuApp() {
+    val context = LocalContext.current.applicationContext
+    val viewModel: SalatKuViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                SalatKuViewModel(
+                    dao = DatabaseProvider.getDatabase(context).prayerLogDao(),
+                    settingsRepository = SalatKuSettingsRepository(context)
+                )
+            }
+        }
+    )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
@@ -99,9 +115,11 @@ fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
                     isLoading = uiState.isLoading,
                     errorMessage = uiState.errorMessage,
                     reminder = uiState.reminder,
+                    qiblaDirection = uiState.qiblaDirection,
                     onLoad = { viewModel.loadPrayers() },
                     onLoadWithError = { viewModel.loadPrayers(shouldFail = true) },
-                    onCancel = viewModel::cancelLoading
+                    onCancel = viewModel::cancelLoading,
+                    onLoadQibla = viewModel::loadQibla
                 )
             }
             composable<Tracker> {
